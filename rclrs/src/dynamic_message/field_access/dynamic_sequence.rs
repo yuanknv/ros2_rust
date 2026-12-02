@@ -135,7 +135,7 @@ where
     }
 }
 
-impl<'msg, T> InnerSequence<T> for &'msg mut Sequence<T>
+impl<T> InnerSequence<T> for &mut Sequence<T>
 where
     T: PartialEq + SequenceAlloc,
 {
@@ -277,7 +277,7 @@ where
 {
     type Target = [T];
     fn deref(&self) -> &Self::Target {
-        &*self.elements
+        &self.elements
     }
 }
 
@@ -298,22 +298,22 @@ where
     ///
     /// [1]: rosidl_runtime_rs::Sequence::as_slice
     pub fn as_slice(&self) -> &[T] {
-        &*self.elements
+        &self.elements
     }
 }
 
 // ------------------------- impl for DynamicBoundedSequence -------------------------
 
-impl<'msg, T> BooSlice<'msg, T> {
+impl<T> BooSlice<'_, T> {
     fn as_slice(&self) -> &[T] {
         match self {
             BooSlice::Borrowed(slice) => slice,
-            BooSlice::Owned(boxed_slice) => &**boxed_slice,
+            BooSlice::Owned(boxed_slice) => boxed_slice,
         }
     }
 }
 
-impl<'msg, T> Debug for DynamicBoundedSequence<'msg, T>
+impl<T> Debug for DynamicBoundedSequence<'_, T>
 where
     T: Debug,
 {
@@ -322,7 +322,7 @@ where
     }
 }
 
-impl<'msg, T> Deref for DynamicBoundedSequence<'msg, T> {
+impl<T> Deref for DynamicBoundedSequence<'_, T> {
     type Target = [T];
     fn deref(&self) -> &Self::Target {
         self.boo.as_slice()
@@ -360,7 +360,7 @@ where
     }
 }
 
-impl<'msg, T: SequenceAlloc> DynamicBoundedSequence<'msg, T> {
+impl<T: SequenceAlloc> DynamicBoundedSequence<'_, T> {
     /// See [`Sequence::as_slice()`][1].
     ///
     /// [1]: rosidl_runtime_rs::Sequence::as_slice
@@ -387,6 +387,9 @@ pub(super) type ResizeFunction =
 ///
 /// This type dereferences to `&[T]` and `&mut [T]`.
 #[derive(PartialEq)]
+// The derived comparison includes the resize function. It always comes from one
+// typesupport library, where a function has a single address.
+#[allow(unpredictable_function_pointer_comparisons)]
 pub struct DynamicSequenceMut<'msg, T: DynamicSequenceElementMut<'msg>> {
     // This is either &mut Sequence<T> or ProxySequence<T>
     sequence: T::InnerSequence,

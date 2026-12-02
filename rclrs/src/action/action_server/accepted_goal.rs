@@ -65,6 +65,7 @@ impl<A: Action> AcceptedGoal<A> {
     /// until the goal reaches a terminal state.
     //
     // TODO(@mxgrey): Add a doctest and example for this.
+    #[allow(clippy::result_unit_err)]
     pub async fn unless_cancel_requested<F: Future>(&self, f: F) -> Result<F::Output, ()> {
         self.live.cancellation().unless_cancel_requested(f).await
     }

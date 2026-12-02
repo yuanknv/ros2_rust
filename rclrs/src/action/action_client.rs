@@ -44,7 +44,7 @@ pub use requested_goal_client::*;
 /// `ActionClientOptions` are used by [`Node::create_action_client`][1] to initialize an
 /// [`ActionClient`].
 ///
-/// [1]: crate::Node::create_action_client
+/// [1]: crate::NodeState::create_action_client
 #[derive(Debug, Clone)]
 #[non_exhaustive]
 pub struct ActionClientOptions<'a> {
@@ -150,7 +150,7 @@ impl<'a> From<&'_ ActionClientOptions<'a>> for rcl_action_client_options_t {
 /// Receiving feedback and results requires the node's executor to [spin][2].
 ///
 /// [1]: crate::NodeState::create_action_client
-/// [2]: crate::spin
+/// [2]: crate::Executor::spin
 pub type ActionClient<A> = Arc<ActionClientState<A>>;
 
 /// The inner state of an [`ActionClient`].
@@ -361,7 +361,7 @@ impl<A: Action> ActionClientState<A> {
 
         let handle = Arc::new(ActionClientHandle {
             rcl_action_client: Mutex::new(rcl_action_client),
-            node_handle: Arc::clone(&node.handle()),
+            node_handle: Arc::clone(node.handle()),
         });
 
         let board = Arc::new(ActionClientGoalBoard {
@@ -618,7 +618,7 @@ impl<A: Action> ActionClientGoalBoard<A> {
     ) -> Result<RequestedGoalClient<A>, RclrsError> {
         let goal_id: GoalUuid = uuid::Uuid::new_v4().as_bytes().into();
         let goal_rmw = <A::Goal as Message>::into_rmw_message(Cow::Owned(goal)).into_owned();
-        let request = A::create_goal_request(&*goal_id, goal_rmw);
+        let request = A::create_goal_request(&goal_id, goal_rmw);
 
         let (sender, receiver) = oneshot_channel();
         let feedback = self.create_feedback_client(client, goal_id);
@@ -762,7 +762,7 @@ impl<A: Action> ActionClientGoalBoard<A> {
         client: ActionClient<A>,
         goal_id: GoalUuid,
     ) -> Result<ResultClient<A>, RclrsError> {
-        let request_rmw = A::create_result_request(&*goal_id);
+        let request_rmw = A::create_result_request(&goal_id);
         let (sender, receiver) = oneshot_channel();
         let seq = send_and_register(&self.result_senders, sender, || {
             self.handle.send_result_request::<A>(&request_rmw)

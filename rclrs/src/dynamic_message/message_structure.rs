@@ -1,4 +1,9 @@
-use std::{ffi::CStr, mem, num::NonZeroUsize, os::raw::c_char, os::raw::c_void};
+use std::{
+    ffi::CStr,
+    mem,
+    num::NonZeroUsize,
+    os::raw::{c_char, c_void},
+};
 
 use super::TypeErasedSequence;
 use crate::rcl_bindings::{
@@ -48,6 +53,9 @@ pub enum BaseType {
 ///
 /// [1]: crate::dynamic_message::DynamicMessage
 #[derive(Clone, Debug, PartialEq, Eq)]
+// The derived comparison includes the resize function. It always comes from one
+// typesupport library, where a function has a single address.
+#[allow(unpredictable_function_pointer_comparisons)]
 pub struct MessageFieldInfo {
     /// The field name.
     pub name: String,
@@ -63,6 +71,13 @@ pub struct MessageFieldInfo {
 
 type ResizeFunction = Option<unsafe extern "C" fn(arg1: *mut c_void, size: usize) -> bool>;
 
+// Humble, Jazzy and Kilted read the members through the bindings instead (see
+// `message_fields_from_rosidl_message_members`), so the prefix and its helpers are
+// unused there outside the tests.
+#[cfg_attr(
+    any(ros_distro = "humble", ros_distro = "jazzy", ros_distro = "kilted"),
+    allow(dead_code)
+)]
 #[repr(C)]
 #[derive(Clone, Copy)]
 struct MessageMemberPrefix {
@@ -85,6 +100,10 @@ struct MessageMemberPrefix {
 }
 
 impl MessageMemberPrefix {
+    #[cfg_attr(
+        any(ros_distro = "humble", ros_distro = "jazzy", ros_distro = "kilted"),
+        allow(dead_code)
+    )]
     fn is_valid_for_message(&self, message_size: usize) -> bool {
         use rosidl_typesupport_introspection_c_field_types::*;
 
@@ -233,6 +252,12 @@ impl BaseType {
 impl MessageFieldInfo {
     // That function must be unsafe, since it is possible to safely create a garbage non-null
     // pointer and store it in a rosidl_message_member_t.
+    //
+    // Only Humble, Jazzy and Kilted read the members this way.
+    #[cfg_attr(
+        not(any(ros_distro = "humble", ros_distro = "jazzy", ros_distro = "kilted")),
+        allow(dead_code)
+    )]
     unsafe fn from(rosidl_message_member: &rosidl_message_member_t) -> Self {
         Self::from_parts(
             rosidl_message_member.name_,
@@ -247,6 +272,10 @@ impl MessageFieldInfo {
         )
     }
 
+    #[cfg_attr(
+        any(ros_distro = "humble", ros_distro = "jazzy", ros_distro = "kilted"),
+        allow(dead_code)
+    )]
     unsafe fn from_prefix(rosidl_message_member: &MessageMemberPrefix) -> Self {
         let resize_function: ResizeFunction = if rosidl_message_member.resize_function.is_null() {
             None
@@ -270,6 +299,7 @@ impl MessageFieldInfo {
         )
     }
 
+    #[allow(clippy::too_many_arguments)]
     unsafe fn from_parts(
         name: *const c_char,
         type_id: u8,
@@ -326,6 +356,10 @@ impl MessageFieldInfo {
 // ========================= impl for MessageStructure =========================
 
 impl MessageStructure {
+    #[cfg_attr(
+        any(ros_distro = "humble", ros_distro = "jazzy", ros_distro = "kilted"),
+        allow(dead_code)
+    )]
     unsafe fn message_member_stride(message_members: &rosidl_message_members_t) -> usize {
         let current_stride = mem::size_of::<rosidl_message_member_t>();
         let prefix_stride = mem::size_of::<MessageMemberPrefix>();

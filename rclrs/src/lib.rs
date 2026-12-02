@@ -1,4 +1,7 @@
 #![warn(missing_docs)]
+// Callback storage is `Box<dyn FnMut(..) -> BoxFuture<..>>` throughout the crate. Naming
+// each of those types would add aliases without making the signatures easier to read.
+#![allow(clippy::type_complexity)]
 //! Rust client library for ROS 2.
 //!
 //! Since this library depends on the ROS ecosystem, see the [README][1] for
@@ -228,7 +231,7 @@ pub use timer::*;
 pub use wait_set::*;
 pub use worker::*;
 
-pub use rosidl_runtime_rs;
 pub use rosidl_runtime_rs::{
-    Action as ActionIDL, Message as MessageIDL, RmwMessage as RmwMessageIDL, Service as ServiceIDL,
+    self, Action as ActionIDL, Message as MessageIDL, RmwMessage as RmwMessageIDL,
+    Service as ServiceIDL,
 };
